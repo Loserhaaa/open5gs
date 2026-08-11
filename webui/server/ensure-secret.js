@@ -11,8 +11,9 @@ module.exports = function() {
     let envContent = '';
     if (fs.existsSync(envPath)) {
         envContent = fs.readFileSync(envPath, 'utf8');
+        fs.chmodSync(envPath, 0o600);
     } else {
-        fs.writeFileSync(envPath, '', 'utf8');
+        fs.writeFileSync(envPath, '', { encoding: 'utf8', mode: 0o600 });
     }
 
     keysToEnsure.forEach(key => {
