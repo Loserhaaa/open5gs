@@ -14,6 +14,7 @@ passport.use(
   new JWTstrategy(
     {
       secretOrKey: secret,
+      algorithms: ['HS256'],
       jwtFromRequest: ExtractJWT.fromAuthHeaderWithScheme('bearer')
     },
     async (token, done) => {

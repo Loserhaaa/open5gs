@@ -82,9 +82,11 @@ co(function* () {
     }),
     resave: false,
     rolling: true,
-    saveUninitialized: true,
-    httpOnly: true,
+    saveUninitialized: false,
     cookie: {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: !dev,
       maxAge: 1000 * 60 * 60 * 24 * 7 * 2  // 2 weeks
     }
   }));

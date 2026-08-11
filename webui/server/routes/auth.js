@@ -16,9 +16,10 @@ router.get('/session', (req, res) => {
     csrfToken: res.locals._csrf
   }
   if (req.user) {
-    session.user = req.user
     const body = { '_id': req.user._id, 'username': req.user.username, 'roles':req.user.roles };
-    const token = jwt.sign({ user: body }, secret);
+    session.user = body
+    const token = jwt.sign({ user: body }, secret,
+      { algorithm: 'HS256', expiresIn: '1h' });
     session.authToken = token
   }
 
