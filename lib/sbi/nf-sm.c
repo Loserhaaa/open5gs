@@ -137,6 +137,60 @@ void ogs_sbi_nf_fsm_fini(ogs_sbi_nf_instance_t *nf_instance)
     ogs_fsm_fini(&nf_instance->sm, &e);
 }
 
+ogs_fsm_handler_t ogs_sbi_nf_fsm_dispatch(
+        ogs_sbi_nf_instance_t *nf_instance, ogs_event_t *e)
+{
+    ogs_fsm_handler_t old_state;
+
+    ogs_assert(nf_instance);
+    ogs_assert(e);
+
+    /*
+     * Guard against dispatching to an FSM that may have been finalized
+     * by an asynchronous shutdown triggered by SIGTERM.
+     *
+     * In init.c's event_termination(), which can be invoked asynchronously
+     * when the process receives SIGTERM, we iterate over all NF instances:
+     *     ogs_list_for_each(&ogs_sbi_self()->nf_instance_list, nf_instance)
+     *         ogs_sbi_nf_fsm_fini(nf_instance);
+     * and call ogs_fsm_fini() on each instance's FSM. That finalizes the FSM
+     * and its state is reset to zero.
+     *
+     * After event_termination(), any incoming SBI response - such as an NRF
+     * client callback arriving after deregistration - would otherwise be
+     * dispatched into a dead FSM and trigger an assertion failure.
+     *
+     * To avoid this, we check OGS_FSM_STATE(&nf_instance->sm):
+     *   - If non-zero, the FSM is still active and can safely handle the event.
+     *   - If zero, the FSM has already been finalized by event_termination(),
+     *     so we log and drop the event to allow graceful shutdown.
+     */
+    old_state = OGS_FSM_STATE(&nf_instance->sm);
+    if (!old_state) {
+        ogs_error("NF instance FSM has been finalized");
+        return NULL;
+    }
+
+    ogs_fsm_dispatch(&nf_instance->sm, e);
+
+    return old_state;
+}
+
+void ogs_sbi_nf_fsm_dispatch_timer(
+        ogs_sbi_nf_instance_t *nf_instance, ogs_event_t *e)
+{
+    ogs_assert(nf_instance);
+    ogs_assert(e);
+    ogs_assert(OGS_FSM_STATE(&nf_instance->sm));
+
+    ogs_fsm_dispatch(&nf_instance->sm, e);
+
+    if (OGS_FSM_CHECK(&nf_instance->sm, ogs_sbi_nf_state_exception))
+        ogs_error("[%s:%s] State machine exception [%d]",
+                OpenAPI_nf_type_ToString(nf_instance->nf_type),
+                nf_instance->id, e->timer_id);
+}
+
 void ogs_sbi_nf_state_initial(ogs_fsm_t *s, ogs_event_t *e)
 {
     ogs_sbi_nf_instance_t *nf_instance = NULL;

@@ -222,31 +222,8 @@ void nssf_state_operational(ogs_fsm_t *s, nssf_event_t *e)
                 nf_instance = e->h.sbi.data;
                 ogs_assert(nf_instance);
 
-    /*
-     * Guard against dispatching to an FSM that may have been finalized
-     * by an asynchronous shutdown triggered by SIGTERM.
-     *
-     * In init.c’s event_termination(), which can be invoked asynchronously
-     * when the process receives SIGTERM, we iterate over all NF instances:
-     *     ogs_list_for_each(&ogs_sbi_self()->nf_instance_list, nf_instance)
-     *         ogs_sbi_nf_fsm_fini(nf_instance);
-     * and call ogs_fsm_fini() on each instance’s FSM. That finalizes the FSM
-     * and its state is reset to zero.
-     *
-     * After event_termination(), any incoming SBI response—such as an NRF
-     * client callback arriving after deregistration—would otherwise be
-     * dispatched into a dead FSM and trigger an assertion failure.
-     *
-     * To avoid this, we check OGS_FSM_STATE(&nf_instance->sm):
-     *   - If non-zero, the FSM is still active and can safely handle the event.
-     *   - If zero, the FSM has already been finalized by event_termination(),
-     *     so we log and drop the event to allow graceful shutdown.
-     */
-                if (OGS_FSM_STATE(&nf_instance->sm)) {
-                    e->h.sbi.message = &message;
-                    ogs_fsm_dispatch(&nf_instance->sm, e);
-                } else
-                    ogs_error("NF instance FSM has been finalized");
+                e->h.sbi.message = &message;
+                ogs_sbi_nf_fsm_dispatch(nf_instance, &e->h);
 
                 break;
 
@@ -254,48 +231,8 @@ void nssf_state_operational(ogs_fsm_t *s, nssf_event_t *e)
                 subscription_data = e->h.sbi.data;
                 ogs_assert(subscription_data);
 
-                SWITCH(message.h.method)
-                CASE(OGS_SBI_HTTP_METHOD_POST)
-                    if (message.res_status == OGS_SBI_HTTP_STATUS_CREATED ||
-                        message.res_status == OGS_SBI_HTTP_STATUS_OK) {
-                        ogs_nnrf_nfm_handle_nf_status_subscribe(
-                                subscription_data, &message);
-                    } else {
-                        ogs_error("HTTP response error : %d",
-                                message.res_status);
-                    }
-                    break;
-
-                CASE(OGS_SBI_HTTP_METHOD_PATCH)
-                    if (message.res_status == OGS_SBI_HTTP_STATUS_OK ||
-                        message.res_status == OGS_SBI_HTTP_STATUS_NO_CONTENT) {
-                        ogs_nnrf_nfm_handle_nf_status_update(
-                                subscription_data, &message);
-                    } else {
-                        ogs_error("[%s] HTTP response error [%d]",
-                                subscription_data->id ?
-                                    subscription_data->id : "Unknown",
-                                message.res_status);
-                    }
-                    break;
-
-                CASE(OGS_SBI_HTTP_METHOD_DELETE)
-                    if (message.res_status ==
-                            OGS_SBI_HTTP_STATUS_NO_CONTENT) {
-                        ogs_sbi_subscription_data_remove(subscription_data);
-                    } else {
-                        ogs_error("[%s] HTTP response error [%d]",
-                                subscription_data->id ?
-                                    subscription_data->id : "Unknown",
-                                message.res_status);
-                    }
-                    break;
-
-                DEFAULT
-                    ogs_error("[%s] Invalid HTTP method [%s]",
-                            subscription_data->id, message.h.method);
-                    ogs_assert_if_reached();
-                END
+                ogs_nnrf_nfm_handle_subscription_response(
+                        subscription_data, &message);
                 break;
             
             DEFAULT
@@ -398,42 +335,19 @@ void nssf_state_operational(ogs_fsm_t *s, nssf_event_t *e)
         case OGS_TIMER_NF_INSTANCE_VALIDITY:
             nf_instance = e->h.sbi.data;
             ogs_assert(nf_instance);
-            ogs_assert(OGS_FSM_STATE(&nf_instance->sm));
 
             ogs_sbi_self()->nf_instance->load = get_nsi_load();
 
-            ogs_fsm_dispatch(&nf_instance->sm, e);
-            if (OGS_FSM_CHECK(&nf_instance->sm, ogs_sbi_nf_state_exception))
-                ogs_error("[%s:%s] State machine exception [%d]",
-                        OpenAPI_nf_type_ToString(nf_instance->nf_type),
-                        nf_instance->id, e->h.timer_id);
+            ogs_sbi_nf_fsm_dispatch_timer(nf_instance, &e->h);
             break;
 
         case OGS_TIMER_SUBSCRIPTION_VALIDITY:
-            subscription_data = e->h.sbi.data;
-            ogs_assert(subscription_data);
-
-            ogs_assert(true ==
-                ogs_nnrf_nfm_send_nf_status_subscribe(
-                    ogs_sbi_self()->nf_instance->nf_type,
-                    subscription_data->req_nf_instance_id,
-                    subscription_data->subscr_cond.nf_type,
-                    subscription_data->subscr_cond.service_name));
-
-            ogs_error("[%s] Subscription validity expired",
-                subscription_data->id);
-            ogs_sbi_subscription_data_remove(subscription_data);
-            break;
-
         case OGS_TIMER_SUBSCRIPTION_PATCH:
             subscription_data = e->h.sbi.data;
             ogs_assert(subscription_data);
 
-            ogs_assert(true ==
-                ogs_nnrf_nfm_send_nf_status_update(subscription_data));
-
-            ogs_info("[%s] Need to update Subscription",
-                    subscription_data->id);
+            ogs_nnrf_nfm_handle_subscription_timer(
+                    e->h.timer_id, subscription_data);
             break;
 
         case OGS_TIMER_SBI_CLIENT_WAIT:
