@@ -1018,6 +1018,86 @@ void ogs_nnrf_nfm_handle_nf_status_update(
     handle_validity_time(subscription_data, validity_time, action);
 }
 
+void ogs_nnrf_nfm_handle_subscription_response(
+        ogs_sbi_subscription_data_t *subscription_data,
+        ogs_sbi_message_t *recvmsg)
+{
+    ogs_assert(subscription_data);
+    ogs_assert(recvmsg);
+
+    SWITCH(recvmsg->h.method)
+    CASE(OGS_SBI_HTTP_METHOD_POST)
+        if (recvmsg->res_status == OGS_SBI_HTTP_STATUS_CREATED ||
+            recvmsg->res_status == OGS_SBI_HTTP_STATUS_OK) {
+            ogs_nnrf_nfm_handle_nf_status_subscribe(
+                    subscription_data, recvmsg);
+        } else {
+            ogs_error("HTTP response error : %d", recvmsg->res_status);
+        }
+        break;
+
+    CASE(OGS_SBI_HTTP_METHOD_PATCH)
+        if (recvmsg->res_status == OGS_SBI_HTTP_STATUS_OK ||
+            recvmsg->res_status == OGS_SBI_HTTP_STATUS_NO_CONTENT) {
+            ogs_nnrf_nfm_handle_nf_status_update(subscription_data, recvmsg);
+        } else {
+            ogs_error("[%s] HTTP response error [%d]",
+                    subscription_data->id ? subscription_data->id : "Unknown",
+                    recvmsg->res_status);
+        }
+        break;
+
+    CASE(OGS_SBI_HTTP_METHOD_DELETE)
+        if (recvmsg->res_status == OGS_SBI_HTTP_STATUS_NO_CONTENT) {
+            ogs_sbi_subscription_data_remove(subscription_data);
+        } else {
+            ogs_error("[%s] HTTP response error [%d]",
+                    subscription_data->id ? subscription_data->id : "Unknown",
+                    recvmsg->res_status);
+        }
+        break;
+
+    DEFAULT
+        ogs_error("[%s] Invalid HTTP method [%s]",
+                subscription_data->id ? subscription_data->id : "Unknown",
+                recvmsg->h.method);
+        ogs_assert_if_reached();
+    END
+}
+
+void ogs_nnrf_nfm_handle_subscription_timer(
+        int timer_id, ogs_sbi_subscription_data_t *subscription_data)
+{
+    ogs_assert(subscription_data);
+
+    switch (timer_id) {
+    case OGS_TIMER_SUBSCRIPTION_VALIDITY:
+        ogs_assert(true ==
+            ogs_nnrf_nfm_send_nf_status_subscribe(
+                ogs_sbi_self()->nf_instance->nf_type,
+                subscription_data->req_nf_instance_id,
+                subscription_data->subscr_cond.nf_type,
+                subscription_data->subscr_cond.service_name));
+
+        ogs_error("[%s] Subscription validity expired",
+                subscription_data->id);
+        ogs_sbi_subscription_data_remove(subscription_data);
+        break;
+
+    case OGS_TIMER_SUBSCRIPTION_PATCH:
+        ogs_assert(true ==
+            ogs_nnrf_nfm_send_nf_status_update(subscription_data));
+
+        ogs_info("[%s] Need to update Subscription", subscription_data->id);
+        break;
+
+    default:
+        ogs_error("Unknown timer[%s:%d]",
+                ogs_timer_get_name(timer_id), timer_id);
+        ogs_assert_if_reached();
+    }
+}
+
 bool ogs_nnrf_nfm_handle_nf_status_notify(
         ogs_sbi_stream_t *stream, ogs_sbi_message_t *recvmsg)
 {

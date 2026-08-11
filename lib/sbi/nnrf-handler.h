@@ -35,6 +35,17 @@ void ogs_nnrf_nfm_handle_nf_status_subscribe(
 void ogs_nnrf_nfm_handle_nf_status_update(
         ogs_sbi_subscription_data_t *subscription_data,
         ogs_sbi_message_t *recvmsg);
+/*
+ * Handle the NRF response for a subscription (POST/PATCH/DELETE) that
+ * has been sent by ogs_nnrf_nfm_send_nf_status_subscribe/update/unsubscribe().
+ */
+void ogs_nnrf_nfm_handle_subscription_response(
+        ogs_sbi_subscription_data_t *subscription_data,
+        ogs_sbi_message_t *recvmsg);
+/* Handle OGS_TIMER_SUBSCRIPTION_VALIDITY and OGS_TIMER_SUBSCRIPTION_PATCH */
+void ogs_nnrf_nfm_handle_subscription_timer(
+        int timer_id, ogs_sbi_subscription_data_t *subscription_data);
+
 bool ogs_nnrf_nfm_handle_nf_status_notify(
         ogs_sbi_stream_t *stream, ogs_sbi_message_t *recvmsg);
 
