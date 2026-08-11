@@ -553,7 +553,12 @@ static int ogs_gtp_xact_update_rx(ogs_gtp_xact_t *xact, uint8_t type)
                             OGS_ADDR(&xact->gnode->addr,
                                 buf),
                             OGS_PORT(&xact->gnode->addr));
-                    ogs_expect(OGS_OK == ogs_gtp_sendto(xact->gnode, pkbuf));
+                    if (ogs_gtp_sendto(xact->gnode, pkbuf) != OGS_OK)
+                        ogs_error("[%d] Retransmission failed"
+                                " for step %d type %d peer [%s]:%d",
+                                xact->xid, xact->step, type,
+                                OGS_ADDR(&xact->gnode->addr, buf),
+                                OGS_PORT(&xact->gnode->addr));
                 } else {
                     ogs_warn("[%d] %s Request Duplicated. Discard!"
                             " for step %d type %d peer [%s]:%d",
@@ -618,7 +623,12 @@ static int ogs_gtp_xact_update_rx(ogs_gtp_xact_t *xact, uint8_t type)
                             OGS_ADDR(&xact->gnode->addr,
                                 buf),
                             OGS_PORT(&xact->gnode->addr));
-                    ogs_expect(OGS_OK == ogs_gtp_sendto(xact->gnode, pkbuf));
+                    if (ogs_gtp_sendto(xact->gnode, pkbuf) != OGS_OK)
+                        ogs_error("[%d] Retransmission failed"
+                                " for step %d type %d peer [%s]:%d",
+                                xact->xid, xact->step, type,
+                                OGS_ADDR(&xact->gnode->addr, buf),
+                                OGS_PORT(&xact->gnode->addr));
                 } else {
                     ogs_warn("[%d] %s Request Duplicated. Discard!"
                             " for step %d type %d peer [%s]:%d",
@@ -791,7 +801,19 @@ int ogs_gtp_xact_commit(ogs_gtp_xact_t *xact)
     pkbuf = xact->seq[xact->step-1].pkbuf;
     ogs_assert(pkbuf);
 
-    ogs_expect(OGS_OK == ogs_gtp_sendto(xact->gnode, pkbuf));
+/*
+ * The transaction stays valid on a send failure : a local originator
+ * retransmits when the response timer expires, and a remote originator
+ * retransmits its response when the request is received again.
+ */
+    if (ogs_gtp_sendto(xact->gnode, pkbuf) != OGS_OK)
+        ogs_error("[%d] %s ogs_gtp_sendto() failed "
+                "for step %d type %d peer [%s]:%d",
+                xact->xid,
+                xact->org == OGS_GTP_LOCAL_ORIGINATOR ? "LOCAL " : "REMOTE",
+                xact->step, type,
+                OGS_ADDR(&xact->gnode->addr, buf),
+                OGS_PORT(&xact->gnode->addr));
 
     return OGS_OK;
 }
@@ -831,7 +853,15 @@ static void response_timeout(void *data)
         pkbuf = xact->seq[xact->step-1].pkbuf;
         ogs_assert(pkbuf);
 
-        ogs_expect(OGS_OK == ogs_gtp_sendto(xact->gnode, pkbuf));
+        if (ogs_gtp_sendto(xact->gnode, pkbuf) != OGS_OK)
+            ogs_error("[%d] %s Retransmission failed "
+                    "for step %d type %d peer [%s]:%d",
+                    xact->xid,
+                    xact->org == OGS_GTP_LOCAL_ORIGINATOR ?
+                        "LOCAL " : "REMOTE",
+                    xact->step, xact->seq[xact->step-1].type,
+                    OGS_ADDR(&xact->gnode->addr, buf),
+                    OGS_PORT(&xact->gnode->addr));
     } else {
         ogs_warn("[%d] %s No Reponse. Give up! "
                 "for step %d type %d peer [%s]:%d",

@@ -362,7 +362,12 @@ static int ogs_pfcp_xact_update_rx(ogs_pfcp_xact_t *xact, uint8_t type)
                             xact->step, type,
                             ogs_sockaddr_to_string_static(
                                 xact->node->addr_list));
-                    ogs_expect(OGS_OK == ogs_pfcp_sendto(xact->node, pkbuf));
+                    if (ogs_pfcp_sendto(xact->node, pkbuf) != OGS_OK)
+                        ogs_error("[%d] Retransmission failed"
+                                " for step %d type %d peer %s",
+                                xact->xid, xact->step, type,
+                                ogs_sockaddr_to_string_static(
+                                    xact->node->addr_list));
                 } else {
                     ogs_warn("[%d] %s Request Duplicated. Discard!"
                             " for step %d type %d peer %s",
@@ -426,7 +431,12 @@ static int ogs_pfcp_xact_update_rx(ogs_pfcp_xact_t *xact, uint8_t type)
                             xact->step, type,
                             ogs_sockaddr_to_string_static(
                                 xact->node->addr_list));
-                    ogs_expect(OGS_OK == ogs_pfcp_sendto(xact->node, pkbuf));
+                    if (ogs_pfcp_sendto(xact->node, pkbuf) != OGS_OK)
+                        ogs_error("[%d] Retransmission failed"
+                                " for step %d type %d peer %s",
+                                xact->xid, xact->step, type,
+                                ogs_sockaddr_to_string_static(
+                                    xact->node->addr_list));
                 } else {
                     ogs_warn("[%d] %s Request Duplicated. Discard!"
                             " for step %d type %d peer %s",
@@ -588,7 +598,18 @@ int ogs_pfcp_xact_commit(ogs_pfcp_xact_t *xact)
     pkbuf = xact->seq[xact->step-1].pkbuf;
     ogs_assert(pkbuf);
 
-    ogs_expect(OGS_OK == ogs_pfcp_sendto(xact->node, pkbuf));
+/*
+ * The transaction stays valid on a send failure : a local originator
+ * retransmits when the response timer expires, and a remote originator
+ * retransmits its response when the request is received again.
+ */
+    if (ogs_pfcp_sendto(xact->node, pkbuf) != OGS_OK)
+        ogs_error("[%d] %s ogs_pfcp_sendto() failed "
+                "for step %d type %d peer %s",
+                xact->xid,
+                xact->org == OGS_PFCP_LOCAL_ORIGINATOR ? "LOCAL " : "REMOTE",
+                xact->step, type,
+                ogs_sockaddr_to_string_static(xact->node->addr_list));
 
     return OGS_OK;
 }
@@ -635,7 +656,14 @@ static void response_timeout(void *data)
         pkbuf = xact->seq[xact->step-1].pkbuf;
         ogs_assert(pkbuf);
 
-        ogs_expect(OGS_OK == ogs_pfcp_sendto(xact->node, pkbuf));
+        if (ogs_pfcp_sendto(xact->node, pkbuf) != OGS_OK)
+            ogs_error("[%d] %s Retransmission failed "
+                    "for step %d type %d peer %s",
+                    xact->xid,
+                    xact->org == OGS_PFCP_LOCAL_ORIGINATOR ?
+                        "LOCAL " : "REMOTE",
+                    xact->step, xact->seq[xact->step-1].type,
+                    ogs_sockaddr_to_string_static(xact->node->addr_list));
     } else {
         ogs_warn("[%d] %s No Reponse. Give up! "
                 "for step %d type %d peer %s",

@@ -542,34 +542,43 @@ out:
         /* Set Vendor-Specific-Application-Id AVP */
         ret = ogs_diam_message_vendor_specific_appid_set(
                 ans, OGS_DIAM_SWX_APPLICATION_ID);
+        if (ret != 0)
+            ogs_error("Failed to set Vendor-Specific-Application-Id [%d]", ret);
 
         /* Set the Experimental-Result, Origin-Host and Origin-Realm AVPs */
         if (result_code != 0) {
             ret = ogs_diam_message_experimental_rescode_set(ans, result_code);
+            if (ret != 0)
+                ogs_error("Failed to set Experimental-Result [%d]", ret);
         }
 
         /* Set the User-Name AVP */
         if (user_name) {
             ret = fd_msg_avp_new(ogs_diam_user_name, 0, &avp);
-            if (ret == 0) {
+            if (ret != 0) {
+                ogs_error("fd_msg_avp_new() failed [%d]", ret);
+            } else {
                 val.os.data = (uint8_t *)user_name;
                 val.os.len = strlen(user_name);
                 ret = fd_msg_avp_setvalue(avp, &val);
-                if (ret == 0) {
+                if (ret != 0) {
+                    ogs_error("fd_msg_avp_setvalue() failed [%d]", ret);
+                    fd_msg_free(avp);
+                } else {
                     ret = fd_msg_avp_add(ans, MSG_BRW_LAST_CHILD, avp);
+                    if (ret != 0) {
+                        ogs_error("fd_msg_avp_add() failed [%d]", ret);
+                        fd_msg_free(avp);
+                    }
                 }
             }
         }
 
         /* Set the Auth-Session-State AVP */
-        ret = fd_msg_avp_new(ogs_diam_auth_session_state, 0, &avp);
-        if (ret == 0) {
-            val.i32 = OGS_DIAM_AUTH_SESSION_NO_STATE_MAINTAINED;
-            ret = fd_msg_avp_setvalue(avp, &val);
-            if (ret == 0) {
-                ret = fd_msg_avp_add(ans, MSG_BRW_LAST_CHILD, avp);
-            }
-        }
+        ret = ogs_diam_message_auth_session_state_set(
+                ans, OGS_DIAM_AUTH_SESSION_NO_STATE_MAINTAINED);
+        if (ret != 0)
+            ogs_error("Failed to set Auth-Session-State [%d]", ret);
 
         ret = fd_msg_send(msg, NULL, NULL);
         if (ret != 0) {
@@ -1656,31 +1665,40 @@ out:
         /* Set Vendor-Specific-Application-Id AVP */
         ret = ogs_diam_message_vendor_specific_appid_set(
                 ans, OGS_DIAM_SWX_APPLICATION_ID);
+        if (ret != 0)
+            ogs_error("Failed to set Vendor-Specific-Application-Id [%d]", ret);
 
         /* Set the Experimental-Result, Origin-Host and Origin-Realm AVPs */
         if (result_code != 0) {
             ret = ogs_diam_message_experimental_rescode_set(ans, result_code);
+            if (ret != 0)
+                ogs_error("Failed to set Experimental-Result [%d]", ret);
         }
 
         /* Set the Auth-Session-State AVP */
-        ret = fd_msg_avp_new(ogs_diam_auth_session_state, 0, &avp);
-        if (ret == 0) {
-            val.i32 = OGS_DIAM_AUTH_SESSION_NO_STATE_MAINTAINED;
-            ret = fd_msg_avp_setvalue(avp, &val);
-            if (ret == 0) {
-                ret = fd_msg_avp_add(ans, MSG_BRW_LAST_CHILD, avp);
-            }
-        }
+        ret = ogs_diam_message_auth_session_state_set(
+                ans, OGS_DIAM_AUTH_SESSION_NO_STATE_MAINTAINED);
+        if (ret != 0)
+            ogs_error("Failed to set Auth-Session-State [%d]", ret);
 
         /* Set the User-Name AVP */
         if (user_name) {
             ret = fd_msg_avp_new(ogs_diam_user_name, 0, &avp);
-            if (ret == 0) {
+            if (ret != 0) {
+                ogs_error("fd_msg_avp_new() failed [%d]", ret);
+            } else {
                 val.os.data = (uint8_t *)user_name;
                 val.os.len = strlen(user_name);
                 ret = fd_msg_avp_setvalue(avp, &val);
-                if (ret == 0) {
+                if (ret != 0) {
+                    ogs_error("fd_msg_avp_setvalue() failed [%d]", ret);
+                    fd_msg_free(avp);
+                } else {
                     ret = fd_msg_avp_add(ans, MSG_BRW_LAST_CHILD, avp);
+                    if (ret != 0) {
+                        ogs_error("fd_msg_avp_add() failed [%d]", ret);
+                        fd_msg_free(avp);
+                    }
                 }
             }
         }

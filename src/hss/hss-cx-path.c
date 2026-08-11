@@ -305,21 +305,21 @@ out:
         /* Set Vendor-Specific-Application-Id AVP */
         ret = ogs_diam_message_vendor_specific_appid_set(
                 ans, OGS_DIAM_CX_APPLICATION_ID);
+        if (ret != 0)
+            ogs_error("Failed to set Vendor-Specific-Application-Id [%d]", ret);
 
         /* Set the Experimental-Result, Origin-Host and Origin-Realm AVPs */
         if (result_code != 0) {
             ret = ogs_diam_message_experimental_rescode_set(ans, result_code);
+            if (ret != 0)
+                ogs_error("Failed to set Experimental-Result [%d]", ret);
         }
 
         /* Set the Auth-Session-State AVP */
-        ret = fd_msg_avp_new(ogs_diam_auth_session_state, 0, &avp);
-        if (ret == 0) {
-            val.i32 = OGS_DIAM_AUTH_SESSION_NO_STATE_MAINTAINED;
-            ret = fd_msg_avp_setvalue(avp, &val);
-            if (ret == 0) {
-                ret = fd_msg_avp_add(ans, MSG_BRW_LAST_CHILD, avp);
-            }
-        }
+        ret = ogs_diam_message_auth_session_state_set(
+                ans, OGS_DIAM_AUTH_SESSION_NO_STATE_MAINTAINED);
+        if (ret != 0)
+            ogs_error("Failed to set Auth-Session-State [%d]", ret);
 
         ret = fd_msg_send(msg, NULL, NULL);
         if (ret != 0) {
@@ -956,21 +956,21 @@ out:
         /* Set Vendor-Specific-Application-Id AVP */
         ret = ogs_diam_message_vendor_specific_appid_set(
                 ans, OGS_DIAM_CX_APPLICATION_ID);
+        if (ret != 0)
+            ogs_error("Failed to set Vendor-Specific-Application-Id [%d]", ret);
 
         /* Set the Experimental-Result, Origin-Host and Origin-Realm AVPs */
         if (result_code != 0) {
             ret = ogs_diam_message_experimental_rescode_set(ans, result_code);
+            if (ret != 0)
+                ogs_error("Failed to set Experimental-Result [%d]", ret);
         }
 
         /* Set the Auth-Session-State AVP */
-        ret = fd_msg_avp_new(ogs_diam_auth_session_state, 0, &avp);
-        if (ret == 0) {
-            val.i32 = OGS_DIAM_AUTH_SESSION_NO_STATE_MAINTAINED;
-            ret = fd_msg_avp_setvalue(avp, &val);
-            if (ret == 0) {
-                ret = fd_msg_avp_add(ans, MSG_BRW_LAST_CHILD, avp);
-            }
-        }
+        ret = ogs_diam_message_auth_session_state_set(
+                ans, OGS_DIAM_AUTH_SESSION_NO_STATE_MAINTAINED);
+        if (ret != 0)
+            ogs_error("Failed to set Auth-Session-State [%d]", ret);
 
         ret = fd_msg_send(msg, NULL, NULL);
         if (ret != 0) {
@@ -1415,21 +1415,21 @@ out:
         /* Set Vendor-Specific-Application-Id AVP */
         ret = ogs_diam_message_vendor_specific_appid_set(
                 ans, OGS_DIAM_CX_APPLICATION_ID);
+        if (ret != 0)
+            ogs_error("Failed to set Vendor-Specific-Application-Id [%d]", ret);
 
         /* Set the Experimental-Result, Origin-Host and Origin-Realm AVPs */
         if (result_code != 0) {
             ret = ogs_diam_message_experimental_rescode_set(ans, result_code);
+            if (ret != 0)
+                ogs_error("Failed to set Experimental-Result [%d]", ret);
         }
 
         /* Set the Auth-Session-State AVP */
-        ret = fd_msg_avp_new(ogs_diam_auth_session_state, 0, &avp);
-        if (ret == 0) {
-            val.i32 = OGS_DIAM_AUTH_SESSION_NO_STATE_MAINTAINED;
-            ret = fd_msg_avp_setvalue(avp, &val);
-            if (ret == 0) {
-                ret = fd_msg_avp_add(ans, MSG_BRW_LAST_CHILD, avp);
-            }
-        }
+        ret = ogs_diam_message_auth_session_state_set(
+                ans, OGS_DIAM_AUTH_SESSION_NO_STATE_MAINTAINED);
+        if (ret != 0)
+            ogs_error("Failed to set Auth-Session-State [%d]", ret);
 
         ret = fd_msg_send(msg, NULL, NULL);
         if (ret != 0) {

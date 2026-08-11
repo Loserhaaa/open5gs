@@ -201,7 +201,14 @@ bool ogs_sbi_server_send_problem(
     response = ogs_sbi_build_response(&message, problem->status);
     ogs_assert(response);
 
-    ogs_sbi_server_send_response(stream, response);
+/*
+ * A failure here means the HTTP client is already gone, which the callers
+ * cannot recover from. Report it instead of discarding it, but keep
+ * returning true so that the callers asserting on the result do not abort.
+ */
+    if (ogs_sbi_server_send_response(stream, response) == false)
+        ogs_error("ogs_sbi_server_send_response() failed [%d]",
+                problem->status);
 
     return true;
 }

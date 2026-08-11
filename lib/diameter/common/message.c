@@ -122,6 +122,37 @@ int ogs_diam_message_session_id_set(
     return 0;
 }
 
+int ogs_diam_message_auth_session_state_set(struct msg *msg, int32_t state)
+{
+    int ret;
+    struct avp *avp = NULL;
+    union avp_value val;
+
+    ret = fd_msg_avp_new(ogs_diam_auth_session_state, 0, &avp);
+    if (ret != 0) {
+        ogs_error("fd_msg_avp_new() failed [%d]", ret);
+        return ret;
+    }
+
+    memset(&val, 0, sizeof(val));
+    val.i32 = state;
+    ret = fd_msg_avp_setvalue(avp, &val);
+    if (ret != 0) {
+        ogs_error("fd_msg_avp_setvalue() failed [%d]", ret);
+        fd_msg_free(avp);
+        return ret;
+    }
+
+    ret = fd_msg_avp_add(msg, MSG_BRW_LAST_CHILD, avp);
+    if (ret != 0) {
+        ogs_error("fd_msg_avp_add() failed [%d]", ret);
+        fd_msg_free(avp);
+        return ret;
+    }
+
+    return 0;
+}
+
 int ogs_diam_message_experimental_rescode_set(
         struct msg *msg, uint32_t result_code)
 {
