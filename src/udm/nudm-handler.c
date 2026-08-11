@@ -505,7 +505,13 @@ bool udm_nudm_uecm_handle_amf_registration_get(
                 udm_ue->amf_3gpp_access_registration);
         response = ogs_sbi_build_response(&sendmsg, OGS_SBI_HTTP_STATUS_OK);
         ogs_assert(response);
-        ogs_sbi_server_send_response(stream, response);
+        if (ogs_sbi_server_send_response(stream, response) == false) {
+            ogs_error("[%s] ogs_sbi_server_send_response() failed",
+                    udm_ue->supi);
+            OpenAPI_amf3_gpp_access_registration_free(
+                    sendmsg.Amf3GppAccessRegistration);
+            return false;
+        }
 
         OpenAPI_amf3_gpp_access_registration_free(
                 sendmsg.Amf3GppAccessRegistration);
@@ -639,7 +645,11 @@ bool udm_nudm_sdm_handle_subscription_provisioned(
 
         response = ogs_sbi_build_response(&sendmsg, OGS_SBI_HTTP_STATUS_OK);
         ogs_assert(response);
-        ogs_sbi_server_send_response(stream, response);
+        if (ogs_sbi_server_send_response(stream, response) == false) {
+            ogs_error("[%s] ogs_sbi_server_send_response() failed",
+                    udm_ue->supi);
+            return false;
+        }
 
         break;
 
@@ -735,7 +745,8 @@ bool udm_nudm_sdm_handle_subscription_create(
 
     response = ogs_sbi_build_response(&sendmsg, OGS_SBI_HTTP_STATUS_CREATED);
     ogs_assert(response);
-    ogs_sbi_server_send_response(stream, response);
+    if (ogs_sbi_server_send_response(stream, response) == false)
+        ogs_error("[%s] ogs_sbi_server_send_response() failed", udm_ue->supi);
 
     ogs_free(sendmsg.http.location);
     OpenAPI_sdm_subscription_free(sendmsg.SDMSubscription);
@@ -780,7 +791,10 @@ bool udm_nudm_sdm_handle_subscription_delete(
     memset(&sendmsg, 0, sizeof(sendmsg));
     response = ogs_sbi_build_response(&sendmsg, OGS_SBI_HTTP_STATUS_NO_CONTENT);
     ogs_assert(response);
-    ogs_sbi_server_send_response(stream, response);
+    if (ogs_sbi_server_send_response(stream, response) == false) {
+        ogs_error("[%s] ogs_sbi_server_send_response() failed", udm_ue->supi);
+        return false;
+    }
 
     return true;
 }

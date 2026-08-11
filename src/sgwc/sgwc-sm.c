@@ -107,6 +107,10 @@ void sgwc_state_operational(ogs_fsm_t *s, sgwc_event_t *e)
         e->gtp_message = NULL;
         if (pfcp_xact->gtpbuf) {
             rv = ogs_gtp2_parse_msg(&gtp_message, pfcp_xact->gtpbuf);
+            if (rv != OGS_OK)
+                ogs_error("ogs_gtp2_parse_msg() failed "
+                        "[xid:%d type:%d] - IEs are not available",
+                        pfcp_xact->xid, gtp_message.h.type);
             e->gtp_message = &gtp_message;
         }
 

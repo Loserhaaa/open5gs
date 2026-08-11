@@ -111,6 +111,7 @@ extern struct dict_object *ogs_diam_vendor_id;
 
 int ogs_diam_message_init(void);
 int ogs_diam_message_session_id_set(struct msg *msg, uint8_t *sid, size_t sidlen);
+int ogs_diam_message_auth_session_state_set(struct msg *msg, int32_t state);
 int ogs_diam_message_experimental_rescode_set(
         struct msg *msg, uint32_t result_code);
 int ogs_diam_message_vendor_specific_appid_set(struct msg *msg, uint32_t app_id);
